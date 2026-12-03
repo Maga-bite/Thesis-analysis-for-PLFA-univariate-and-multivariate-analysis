@@ -14,6 +14,7 @@ install.packages("patchwork")
 setwd("C:/Users/Tommy/Desktop/RE_ File PLFA/file dati wd")
 list.files()
 
+
 file <- file.choose(new = FALSE) #to manually select the file
 
 data <- read.csv( file,  header = TRUE,  dec = ".",  sep = ";",  na.strings = c("#N/A", "NA", ""))
@@ -1015,6 +1016,7 @@ PLFA_groups <- data.frame(
       )) )
 
 
+
 PLFA_groups
 
 table(PLFA_groups$Microbial_group)
@@ -1043,7 +1045,7 @@ Microbial_colors <- c(
   "Gram_neg"                    = "#3b528b",
   "Mixed_Gram_neg_Actino"       = "#277f8e",
   "AMF"                         = "#73d095",
-  "Fungi"                       = "#5ec962",
+  "Fungi"                       = "#AADC32",
   "General_biomass"             = "#fde725",
   "Unspecified"                 = "#BDBDBD"
 )
