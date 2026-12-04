@@ -196,7 +196,7 @@ Treatment_fill_scale <- scale_fill_manual(values = c(
 
 #fast plot to see the abundance in PLFA nmol of each group 
 
-ggplot( PLFA_long,  aes( x = Group,    y = Abundance,    fill = Group  )) +
+overview_plot <- ggplot( PLFA_long,  aes( x = Group,    y = Abundance,    fill = Group  )) +
   geom_boxplot( alpha = 0.7,    outlier.shape = NA  ) +
   stat_boxplot( geom = "errorbar",    width = 0.35,    linewidth = 0.35) +
   geom_jitter( width = 0.12,    size = 1.3,    alpha = 0.6  ) +
@@ -246,7 +246,7 @@ B2 <- PLFA_long %>%
 B2
 
 
-# Actinobacteria
+# FB Ratio
 B3 <- PLFA_long %>%
   filter(Microbial_group == "FB_ratio") %>%
   ggplot(aes(x = Group, y = Abundance, fill = Group)) +
@@ -259,7 +259,7 @@ B3 <- PLFA_long %>%
                 FB_ratio = "Ratio Fungi-Bacteria" ))) +
   theme( panel.grid = element_blank(), legend.position = "none" ) +
   scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 6)) +
-  labs( x = "", y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
+  labs( x = "", y = expression("Fungi-Bacteria Ratio")
   )
 
 B3
@@ -321,29 +321,15 @@ B6
 
 library(patchwork)
 
-(B1 + B2 +B3)/(B4 +B5 + B6)
-
 general_abundance_sites <- (
-  (B1 + B2 +B3)/(B4 +B5 + B6) ) +
+  (B1 + B2 + B3) / (B4 + B5 + B6) ) +
   plot_layout(guides = "collect") &
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom",
+        legend.direction = "horizontal") &
+  guides(fill = guide_legend(nrow = 1))
 
-# Display combined plot
 general_abundance_sites
 
-# Save as PNG
-ggsave(
-  filename = "general_abundance_sites.png",
-  plot = general_abundance_sites,
-  width = 15,
-  height = 9,
-  units = "in",
-  dpi = 300,
-  bg = "white"
-)
-
-
-  
 ################################################################################
 #THIS PLOT IS TO SEE THE GENERAL EFFECT OF DROUGHT COMPARED TO THE CONTROL 
 #WITHOUT THE ACTUAL EFFECT OF THE SITE EFFECT
@@ -402,7 +388,7 @@ p3 <- PLFA_long %>%
   theme( panel.grid = element_blank() ) +
   scale_y_continuous(
     limits = c(0, NA),  breaks = function(x) pretty(x, n = 3)  ) +
-  labs(    x = "",    y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
+  labs(    x = "",    y = expression("Fungi-Bacteria Ratio")
   )
 
 p3
@@ -477,18 +463,6 @@ general_abundance_with_factor <- (
 
 # Display combined plot
 general_abundance_with_factor
-
-# Save as PNG
-ggsave(
-  filename = "general_abundance_with_factor.png",
-  plot = general_abundance_with_factor,
-  width = 15,
-  height = 9,
-  units = "in",
-  dpi = 300,
-  bg = "white"
-)
-
   
 ################################################################################  
 # TRYING TO GRAPH THE EFFECT OF THE TREATMENT ON THE BACTERIA AND THE FUNGI/BACTERIA RATIO
@@ -553,7 +527,7 @@ g3 <- g3 <- PLFA_long %>%
   scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 5) ) +
   theme_bw() +
   theme(panel.grid = element_blank()) +
-  labs(    x = "",    y = expression("Ratio")
+  labs(    x = "",    y = expression("Fungi-Bacteria Ratio")
   )
 
 g3
@@ -566,6 +540,7 @@ combined_plot <- (
 ) +
   plot_layout(guides = "collect") &
   theme(legend.position = "bottom")
+
 
 combined_plot
 
@@ -898,6 +873,20 @@ qqnorm(m_unspecified_log)
 # Shapiro-Wilk normality test
 shapiro.test(resid(m_unspecified_log))
 
+################################################################################
+# CHECK: TOTAL BACTERIA (Gram+ + Gram- + mixed Gram-/Actino)
+################################################################################
+
+data_group$Bacteria_total <- data_group$Gram_pos + data_group$Gram_neg +
+  data_group$Mixed_Gram_neg_Actino
+
+m_bact_log <- lme(
+  log(Bacteria_total) ~ Treatment, random = ~1 | Group, data = data_group
+)
+
+summary(m_bact_log)$tTable                              # beta e p di TreatmentDrought
+(exp(fixef(m_bact_log)["TreatmentDrought"]) - 1) * 100  # effetto siccita' in %
+shapiro.test(resid(m_bact_log))                         # normalita' residui
 
 ################################################################################
 
@@ -906,31 +895,198 @@ library(dplyr)
 library(purrr)
 
 models <- list(
-  "Gram-positive" = m_grampos_log,
-  "Gram-negative" = m_gramneg_log,
-  "Fungal biomass" = m_fungi_log,
+  "Gram-positive"        = m_grampos_log,
+  "Gram-negative"        = m_gramneg_log,
+  "Total bacteria"       = m_bact_log,
+  "Fungal biomass"       = m_fungi_log,
   "Fungi:Bacteria ratio" = m_FB_log,
-  "General biomass" = m_general_log,
-  "Unspecified PLFAs" = m_unspecified_log
+  "General biomass"      = m_general_log,
+  "Unspecified PLFAs"    = m_unspecified_log
 )
 
 LMM_results <- imap_dfr(models, function(model, group) {
   
   fixed <- summary(model)$tTable
-  beta <- fixed["TreatmentDrought", "Value"]
-  p <- fixed["TreatmentDrought", "p-value"]
+  beta  <- fixed["TreatmentDrought", "Value"]
+  se    <- fixed["TreatmentDrought", "Std.Error"]
+  p     <- fixed["TreatmentDrought", "p-value"]
   
-  site_sd <- as.numeric(VarCorr(model)[1, "StdDev"])
+  # 95% confidence interval of the drought effect (log scale)
+  ci <- intervals(model, which = "fixed")$fixed["TreatmentDrought", ]
+  
+  # Variance components: site (Group) and residual
+  vc <- as.numeric(VarCorr(model)[, "Variance"])
   
   tibble(
-    Microbial_group = group,
-    Beta = round(beta, 3),
-    Drought_effect_percent = round(
-      (exp(beta) - 1) * 100, 2
-    ),
-    p_value = signif(p, 3),
-    Site_SD_log = round(site_sd, 3)
+    Microbial_group        = group,
+    Beta                   = round(beta, 3),
+    SE                     = round(se, 3),
+    Drought_effect_percent = round((exp(beta) - 1) * 100, 1),
+    CI_lower_percent       = round((exp(ci["lower"]) - 1) * 100, 1),
+    CI_upper_percent       = round((exp(ci["upper"]) - 1) * 100, 1),
+    p_value                = signif(p, 3),
+    Site_SD_log            = round(sqrt(vc[1]), 3),
+    ICC                    = round(vc[1] / sum(vc), 2),
+    Shapiro_p              = signif(shapiro.test(resid(model))$p.value, 2)
   )
-})
+}) %>%
+  mutate(p_adj_BH = signif(p.adjust(p_value, method = "BH"), 3))
 
-print(LMM_results)
+print(LMM_results, width = Inf)
+
+
+
+
+################################################################################
+# SAVE ALL PLOTS - ABUNDANCE AND LMM
+################################################################################
+
+library(ggplot2)
+library(patchwork)
+
+
+################################################################################
+# FOLDERS
+
+dir.create("Presentation_PNG", showWarnings = FALSE)
+
+dir.create("Presentation_PNG/6_Abundance_Sites",          showWarnings = FALSE)
+dir.create("Presentation_PNG/7_Abundance_Treatment",      showWarnings = FALSE)
+dir.create("Presentation_PNG/8_Abundance_Site_Treatment", showWarnings = FALSE)
+dir.create("Presentation_PNG/9_LMM_Diagnostics",          showWarnings = FALSE)
+
+
+################################################################################
+# HELPER FUNCTIONS
+
+# Shows the plot and saves it with the given name and size (ggplot objects)
+save_plot <- function(plot, file, width, height) {
+  print(plot)
+  ggsave(file, plot = plot, width = width, height = height, dpi = 300, bg = "white")
+}
+
+# nlme diagnostic plots are lattice objects, not ggplot: they are saved with png()
+save_lattice <- function(plot, file, width, height) {
+  png(file, width = width, height = height, units = "in", res = 300)
+  print(plot)
+  dev.off()
+}
+
+
+################################################################################
+# 6. ABUNDANCE OF EACH MICROBIAL GROUP IN THE DIFFERENT SITES
+
+folder <- "Presentation_PNG/6_Abundance_Sites/"
+
+# Overview: all microbial groups in one figure
+save_plot(overview_plot, paste0(folder, "Abundance_Sites_all_groups.png"), width = 14, height = 9)
+
+# One file per microbial group
+plots_sites <- list(
+  "Gram_positive"   = B1,
+  "Gram_negative"   = B2,
+  "FB_ratio"        = B3,
+  "Fungi"           = B4,
+  "General_biomass" = B5,
+  "Unspecified"     = B6
+)
+
+for (name in names(plots_sites)) {
+  save_plot(plots_sites[[name]],
+            paste0(folder, "Abundance_Sites_", name, ".png"),
+            width = 7, height = 5)
+}
+
+# Combined: six panels
+save_plot(general_abundance_sites, paste0(folder, "Abundance_Sites_combined.png"), width = 15, height = 9)
+
+
+################################################################################
+# 7. CONTROL VS DROUGHT (ALL SITES POOLED)
+
+folder <- "Presentation_PNG/7_Abundance_Treatment/"
+
+plots_treatment <- list(
+  "Gram_positive"   = p1,
+  "Gram_negative"   = p2,
+  "FB_ratio"        = p3,
+  "Fungi"           = p4,
+  "General_biomass" = p5,
+  "Unspecified"     = p6
+)
+
+for (name in names(plots_treatment)) {
+  save_plot(plots_treatment[[name]],
+            paste0(folder, "Treatment_", name, ".png"),
+            width = 5, height = 5)
+}
+
+# Combined: six panels
+save_plot(general_abundance_with_factor, paste0(folder, "Treatment_combined.png"), width = 15, height = 9)
+
+
+################################################################################
+# 8. CONTROL VS DROUGHT WITHIN EACH SITE
+
+folder <- "Presentation_PNG/8_Abundance_Site_Treatment/"
+
+plots_site_treatment <- list(
+  "Gram_positive" = g1,
+  "Gram_negative" = g2,
+  "FB_ratio"      = g3
+)
+
+for (name in names(plots_site_treatment)) {
+  save_plot(plots_site_treatment[[name]],
+            paste0(folder, "Site_Treatment_", name, ".png"),
+            width = 9, height = 5)
+}
+
+# Combined: Gram+, Gram- and F:B stacked
+save_plot(combined_plot, paste0(folder, "Site_Treatment_combined.png"), width = 8, height = 12)
+
+
+################################################################################
+# 9. LMM DIAGNOSTICS (raw and log-transformed models)
+
+folder <- "Presentation_PNG/9_LMM_Diagnostics/"
+
+diag_models <- list(
+  "Gram_positive_raw"   = m_grampos,
+  "Gram_positive_log"   = m_grampos_log,
+  "Gram_negative_raw"   = m_gramneg,
+  "Gram_negative_log"   = m_gramneg_log,
+  "Total_bacteria_log"  = m_bact_log,
+  "Fungi_raw"           = m_fungi_total,
+  "Fungi_log"           = m_fungi_log,
+  "FB_ratio_raw"        = m_FB,
+  "FB_ratio_log"        = m_FB_log,
+  "General_biomass_raw" = m_general,
+  "General_biomass_log" = m_general_log,
+  "Unspecified_raw"     = m_unspecified,
+  "Unspecified_log"     = m_unspecified_log
+)
+
+for (name in names(diag_models)) {
+  
+  m <- diag_models[[name]]
+  
+  # The three diagnostic plots
+  res_fit <- plot(m, resid(., scaled = TRUE) ~ fitted(.), abline = 0,
+                  main = "Residuals vs fitted")
+  res_qq  <- qqnorm(m, main = "Normal Q-Q plot")
+  re_plot <- plot(ranef(m), main = "Random effects (sites)")
+  
+  # Single files
+  save_lattice(res_fit, paste0(folder, "Diag_", name, "_ResidFitted.png"), width = 6, height = 5)
+  save_lattice(res_qq,  paste0(folder, "Diag_", name, "_QQ.png"),          width = 6, height = 5)
+  save_lattice(re_plot, paste0(folder, "Diag_", name, "_RanEf.png"),       width = 6, height = 5)
+  
+  # Combined: the three plots side by side
+  png(paste0(folder, "Diag_", name, "_combined.png"),
+      width = 15, height = 5, units = "in", res = 300)
+  print(res_fit, split = c(1, 1, 3, 1), more = TRUE)
+  print(res_qq,  split = c(2, 1, 3, 1), more = TRUE)
+  print(re_plot, split = c(3, 1, 3, 1), more = FALSE)
+  dev.off()
+}
