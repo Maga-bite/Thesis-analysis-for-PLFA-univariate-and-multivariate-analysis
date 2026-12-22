@@ -32,64 +32,6 @@ data[data < 0] <- 0
 
 dpcr <- data[, c(2,3)] #exclusion of the numbers
 
-#Preliminary PCA
-
-library(vegan)
-
-# A preliminary Detrended Correspondence Analysis (DCA) is used
-# to evaluate gradient lengths.
-
-# Short gradients support the use of a linear ordination method, such as PCA
-
-ord <- decorana(dpcr)
-
-ord
-
-
-# DCA axis lengths:
-
-#                      DCA1    DCA2     DCA3     DCA4
-
-#Axis lengths         0.5147 0.514689 0.5146893 0.5146893
-
-
-################################################################################
-# EXPLORATORY PCA
-################################################################################
-
-library(FactoMineR)
-library(factoextra)
-
-
-# An initial PCA is performed to inspect the general structure of the dataset before adding information 
-# Treatment and sampling zone.
-
-res.pca <- PCA(
-  dpcr,
-  scale.unit = TRUE,
-  graph = FALSE
-)
-
-
-# CHECK:
-# Explained variance of the PCA axes.
-
-res.pca$eig
-
-
-# Preliminary visualization of samples.
-
-fviz_pca_ind(
-  res.pca,
-  geom.ind = "point"
-)
-
-# Scree plot: to evaluate how much variance is explained by each PC.
-
-fviz_eig(
-  res.pca,
-  addlabels = TRUE
-)
 
 ################################################################################
 # DEFINITION OF TREATMENT
@@ -193,136 +135,17 @@ group <- dpcr$Group
 
 dpcr[, c("Group")]
 
-library(tidyverse)
-
-
-
 ################################################################################
-################################################################################
+#SCATTERPLOT TO VISUALISE THE SITE POSITIONING
 ################################################################################
 
-# Group was added  only as metadata, 
-# PCA must contain only numerical dpcr variables. Group is excluded before the final PCA.
-
-dpcr_PCA <- dpcr %>%
-  select(where(is.numeric))
-
-
-# CHECK:
-
-dim(dpcr_PCA)
-
-colnames(dpcr_PCA)
-
-################################################################################
-# GENERAL PCA - ALL SAMPLES
-################################################################################
-
-# PCA is calculated using all 48 samples 
-
-# scale.unit = TRUE standardizes the PLFA variables => variables with larger numerical variance do not automatically dominate
-
-res.pca <- PCA(
-  dpcr_PCA,
-  scale.unit = TRUE,
-  graph = FALSE
-)
-
-
-
-################################################################################
-# EXPLAINED VARIANCE
-################################################################################
-
-# Eigenvalues indicate how much of the total multivariate variation is represented by each principal component.
-
-res.pca$eig
-
-#eigenvalue percentage of variance cumulative percentage of variance
-#comp 1  1.2175812               60.87906                          60.87906
-#comp 2  0.7824188               39.12094                         100.00000
-
-
-# Current results used in the plots:
-
-# PC1 =  60.9%
-# PC2 =  39.1%
-
-
-################################################################################
-# EXTRACTION OF PCA SCORES
-################################################################################
-
-# PCA scores represent the position of each sample in PCA space.
-
-# Treatment and Group are added AFTER PCA only for visualization and interpretation.
-
-PCA_scores <- as.data.frame(res.pca$ind$coord)
-
-PCA_scores$Sample <- rownames(PCA_scores)
-
-PCA_scores$Group <- dpcr$Group
-
-PCA_scores$Treatment <- Treatment
-
-PCA_scores$Treatment <- factor(
-  PCA_scores$Treatment,
-  levels = c("Control", "Drought")
-)
-
-
-# CHECK:
-
-PCA_scores[, c("Sample", "Group", "Treatment")]
-
-table(PCA_scores$Group, PCA_scores$Treatment)
-
-
-
-################################################################################
-# GENERAL PCA - PC1 × PC2
-################################################################################
-
-# Colour represents experimental Treatment.
-# Shape represents sampling zone.
-
-# This allows visual evaluation of:
-# - potential Control-Drought separation;
-# - spatial differences among sampling zones.
-
-pca_plot12 <- ggplot(
-  PCA_scores,
-  aes( x = Dim.1, y = Dim.2, color = Treatment, shape = Group )) +
-  geom_point( size = 3.5, alpha = 0.8 ) +
-  geom_hline( yintercept = 0, linetype = "dashed", linewidth = 0.4, color = "black" ) +
-  geom_vline( xintercept = 0, linetype = "dashed", linewidth = 0.4, color = "black" ) +
-  scale_color_manual( values = c( "Control" = "#2A788E", "Drought" = "#5DC863" )) +
-  scale_shape_manual( values = c(
-    "Fagiana"     = 16,
-    "Gavia"       = 17,
-    "Malga Coot"  = 15,
-    "Tribil"      = 18,
-    "Torricchio"  = 3,
-    "Val Venosta" = 8 )) +
-  theme_bw() +
-  theme(panel.grid = element_blank()) +
-  theme( panel.border = element_rect( color = "black", fill = NA, linewidth = 0.7 )) +
-  labs( x = "PC1 (60.9%)", y = "PC2 (31.1%)",
-        color = "Treatment", shape = "Group" )
-
-pca_plot12
-
-################################################################################
-################################################################################
-################################################################################
-
+fb_lines <- c(0.01, 0.03, 0.1, 0.3)
 
 scatter_qpcr <- ggplot(qPCR_mod,
-                       aes(x = Bacteria, y = Fungi,
-                           color = Treatment, shape = Group)) +
+   aes(x = Bacteria, y = Fungi, color = Treatment, shape = Group)) +
   # linee a rapporto F:B costante (diagonali in scala log)
-  geom_abline(intercept = log10(c(0.001, 0.01, 0.1)), slope = 1,
-              linetype = "dotted", color = "grey50") +
+  geom_abline(intercept = log10(fb_lines), slope = 1,
+              linetype = "dotted", color = "grey70") +
   geom_point(size = 3.5, alpha = 0.8) +
   scale_x_log10() +
   scale_y_log10() +
@@ -335,13 +158,15 @@ scatter_qpcr <- ggplot(qPCR_mod,
         panel.border = element_rect(color = "black", fill = NA, linewidth = 0.7)) +
   labs(x = expression("16S rRNA gene copies g"^{-1}*" soil"),
        y = expression("ITS gene copies g"^{-1}*" soil"),
-       color = "Treatment", shape = "Group")
+       color = "Treatment", shape = "Group")+
+  annotate("text", x = 2e10, y = 2e10 * fb_lines,
+         label = paste("F:B =", fb_lines),
+         size = 3, color = "grey60", hjust = 1, vjust = -0.4)
+
 
 scatter_qpcr
 
 cor.test(log(qPCR_mod$Bacteria), log(qPCR_mod$Fungi), method = "spearman")
-
-
 
 ################################################################################
 # qPCR ABUNDANCE - Bacteria, Fungi, F:B ratio
@@ -432,7 +257,7 @@ table(qPCR_mod$Group, qPCR_mod$Treatment)
 
 
 ################################################################################
-# MODELLI - dati non trasformati e log-trasformati
+# MODELS
 ################################################################################
 
 # Sito (Group) come effetto random: si stima l'effetto generale della siccità
@@ -461,7 +286,7 @@ names(models)
 
 
 ################################################################################
-# RISULTATI E CONTROLLO DELLE ASSUNZIONI
+# RESULTS AND ASSUMPTIONS
 ################################################################################
 
 for (m in names(models)) {
@@ -484,7 +309,6 @@ for (m in names(models)) {
   print(plot(ranef(models[[m]]), main = m))
 }
 
-
 ################################################################################
 # EFFETTO DELLA SICCITÀ RIPORTATO SULLA SCALA ORIGINALE
 ################################################################################
@@ -495,6 +319,16 @@ for (m in names(models)) {
 emmeans(models[["Bacteria_log"]], pairwise ~ Treatment, type = "response")
 emmeans(models[["Fungi_log"]],    pairwise ~ Treatment, type = "response")
 emmeans(models[["FB_ratio_log"]], pairwise ~ Treatment, type = "response")
+
+# Relazione ITS–16S tenendo conto del sito
+m_cor <- lme(log(Fungi) ~ log(Bacteria), random = ~ 1 | Group, data = qPCR_mod)
+summary(m_cor)$tTable
+
+# Correlazione sito per sito
+qPCR_mod %>%
+  group_by(Group) %>%
+  summarise(rho = cor(Bacteria, Fungi, method = "spearman"))
+
 
 ################################################################################
 # SAVE ALL PLOTS - qPCR (PCA, ABUNDANCE AND LMM)
