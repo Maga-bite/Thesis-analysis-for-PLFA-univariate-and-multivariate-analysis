@@ -135,38 +135,6 @@ group <- dpcr$Group
 
 dpcr[, c("Group")]
 
-################################################################################
-#SCATTERPLOT TO VISUALISE THE SITE POSITIONING
-################################################################################
-
-fb_lines <- c(0.01, 0.03, 0.1, 0.3)
-
-scatter_qpcr <- ggplot(qPCR_mod,
-   aes(x = Bacteria, y = Fungi, color = Treatment, shape = Group)) +
-  # linee a rapporto F:B costante (diagonali in scala log)
-  geom_abline(intercept = log10(fb_lines), slope = 1,
-              linetype = "dotted", color = "grey70") +
-  geom_point(size = 3.5, alpha = 0.8) +
-  scale_x_log10() +
-  scale_y_log10() +
-  scale_color_manual(values = c("Control" = "#2A788E", "Drought" = "#5DC863")) +
-  scale_shape_manual(values = c(
-    "Fagiana" = 16, "Gavia" = 17, "Malga Coot" = 15,
-    "Tribil" = 18, "Torricchio" = 3, "Val Venosta" = 8)) +
-  theme_bw() +
-  theme(panel.grid = element_blank(),
-        panel.border = element_rect(color = "black", fill = NA, linewidth = 0.7)) +
-  labs(x = expression("16S rRNA gene copies g"^{-1}*" soil"),
-       y = expression("ITS gene copies g"^{-1}*" soil"),
-       color = "Treatment", shape = "Group")+
-  annotate("text", x = 2e10, y = 2e10 * fb_lines,
-         label = paste("F:B =", fb_lines),
-         size = 3, color = "grey60", hjust = 1, vjust = -0.4)
-
-
-scatter_qpcr
-
-cor.test(log(qPCR_mod$Bacteria), log(qPCR_mod$Fungi), method = "spearman")
 
 ################################################################################
 # qPCR ABUNDANCE - Bacteria, Fungi, F:B ratio
@@ -329,9 +297,49 @@ qPCR_mod %>%
   group_by(Group) %>%
   summarise(rho = cor(Bacteria, Fungi, method = "spearman"))
 
+################################################################################
+#SCATTERPLOT TO VISUALISE THE SITE POSITIONING
+################################################################################
+
+# install.packages(c("tidyverse", "patchwork", "nlme", "emmeans"))
+
+library(tidyverse)   # include ggplot2, dplyr, tidyr
+library(patchwork)   # combinare i grafici (q1 / q2 / q3)
+library(nlme)        # modelli misti: lme()
+library(emmeans)     # medie marginali e confronti
+
+fb_lines <- c(0.01, 0.03, 0.1, 0.3)
+
+scatter_qpcr <- ggplot(qPCR_mod,
+                       aes(x = Bacteria, y = Fungi, color = Treatment, shape = Group)) +
+  # linee a rapporto F:B costante (diagonali in scala log)
+  geom_abline(intercept = log10(fb_lines), slope = 1,
+              linetype = "dotted", color = "grey70") +
+  geom_point(size = 3.5, alpha = 0.8) +
+  scale_x_log10() +
+  scale_y_log10() +
+  scale_color_manual(values = c("Control" = "#2A788E", "Drought" = "#5DC863")) +
+  scale_shape_manual(values = c(
+    "Fagiana" = 16, "Gavia" = 17, "Malga Coot" = 15,
+    "Tribil" = 18, "Torricchio" = 3, "Val Venosta" = 8)) +
+  theme_bw() +
+  theme(panel.grid = element_blank(),
+        panel.border = element_rect(color = "black", fill = NA, linewidth = 0.7)) +
+  labs(x = expression("16S rRNA gene copies g"^{-1}*" soil"),
+       y = expression("ITS gene copies g"^{-1}*" soil"),
+       color = "Treatment", shape = "Group")+
+  annotate("text", x = 2e10, y = 2e10 * fb_lines,
+           label = paste("F:B =", fb_lines),
+           size = 3, color = "grey60", hjust = 1, vjust = -0.4)
+
+
+scatter_qpcr
+
+cor.test(log(qPCR_mod$Bacteria), log(qPCR_mod$Fungi), method = "spearman")
+
 
 ################################################################################
-# SAVE ALL PLOTS - qPCR (PCA, ABUNDANCE AND LMM)
+# SAVE ALL PLOTS - qPCR (SCATTERPLOT, ABUNDANCE AND LMM)
 ################################################################################
 
 library(ggplot2)
@@ -343,7 +351,7 @@ library(patchwork)
 
 dir.create("Presentation_PNG", showWarnings = FALSE)
 
-dir.create("Presentation_PNG/10_qPCR_PCA",             showWarnings = FALSE)
+dir.create("Presentation_PNG/10_qPCR_Scatterplot",     showWarnings = FALSE)
 dir.create("Presentation_PNG/11_qPCR_Site_Treatment",  showWarnings = FALSE)
 dir.create("Presentation_PNG/12_qPCR_LMM_Diagnostics", showWarnings = FALSE)
 
@@ -366,16 +374,11 @@ save_lattice <- function(plot, file, width, height) {
 
 
 ################################################################################
-# 10. qPCR PCA
+# 10. qPCR SCATTERPLOT: BACTERIA (16S) VS FUNGI (ITS)
 
-folder <- "Presentation_PNG/10_qPCR_PCA/"
+folder <- "Presentation_PNG/10_qPCR_Scatterplot/"
 
-# PCA PC1 x PC2 (Treatment = colour, Group = shape)
-save_plot(pca_plot12, paste0(folder, "qPCR_PCA_PC1_PC2.png"), width = 7, height = 5)
-
-# Scree plot
-scree_qpcr <- fviz_eig(res.pca, addlabels = TRUE)
-save_plot(scree_qpcr, paste0(folder, "qPCR_PCA_Scree.png"), width = 6, height = 4)
+save_plot(scatter_qpcr, paste0(folder, "qPCR_Scatter_16S_ITS.png"), width = 8, height = 6)
 
 
 ################################################################################
