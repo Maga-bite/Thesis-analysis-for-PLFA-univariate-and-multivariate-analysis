@@ -40,7 +40,7 @@ colnames(PLFA) <- c(  "Gram_pos",                    # 1  iC14.0
                       "Unspecified",                 # 23 C19.1w9c
                       "Unspecified",                 # 24 C18.3w3c6c9c
                       "General_biomass"              # 25 C20.0
-                      )
+)
 
 rownames(PLFA) <- c(
   "A-1", "A-2", "A-3", "A-4", "A-5", "A-6", "A-7", "A-8",
@@ -52,20 +52,30 @@ rownames(PLFA) <- c(
 
 sapply(PLFA, class) #to check if the values N/A are considered as numbers or charachters
 
-# Sum PLFAs belonging to the same microbial group
-data_group <- as.data.frame(t(rowsum(t(PLFA), group = colnames(PLFA), na.rm = TRUE)))
+# CHECK: how many negative values there are (they are set to 0 below)
+sum(PLFA < 0, na.rm = TRUE)
 
-# Negative values -> 0
+# Negative values -> 0 (must be done BEFORE summing the groups)
 PLFA[!is.na(PLFA) & PLFA < 0] <- 0
 
 # NA -> 0
 PLFA[is.na(PLFA)] <- 0
 
+# Sum PLFAs belonging to the same microbial group
+data_group <- as.data.frame(t(rowsum(t(PLFA), group = colnames(PLFA), na.rm = TRUE)))
+
 # Calculate Fungi:Bacteria ratio
 data_group$FB_ratio <- ( data_group$Fungi + data_group$AMF) / 
   ( data_group$Gram_pos +
-    data_group$Gram_neg +
-    data_group$Mixed_Gram_neg_Actino )
+      data_group$Gram_neg +
+      data_group$Mixed_Gram_neg_Actino )
+
+# Total bacteria (Gram+ + Gram- + mixed Gram-/Actino) and total fungi (Fungi + AMF)
+# calculated here so that they are also available in PLFA_long for the plots
+data_group$Bacteria_total <- data_group$Gram_pos + data_group$Gram_neg +
+  data_group$Mixed_Gram_neg_Actino
+
+data_group$Fungal_total <- data_group$Fungi + data_group$AMF
 
 
 #to have a data frame that differs between the different groups and sample
@@ -168,12 +178,14 @@ library(tidyverse)
 PLFA_long <- data_group %>%
   pivot_longer(
     cols = c( "Gram_pos", "Gram_neg",
-      "Mixed_Gram_neg_Actino",
-      "Fungi",
-      "AMF",
-      "General_biomass",
-      "Unspecified",
-      "FB_ratio" ),
+              "Mixed_Gram_neg_Actino",
+              "Fungi",
+              "AMF",
+              "General_biomass",
+              "Unspecified",
+              "Bacteria_total",
+              "Fungal_total",
+              "FB_ratio" ),
     names_to = "Microbial_group",
     values_to = "Abundance" )
 
@@ -196,18 +208,19 @@ Treatment_fill_scale <- scale_fill_manual(values = c(
 
 #fast plot to see the abundance in PLFA nmol of each group 
 
-overview_plot <- ggplot( PLFA_long,  aes( x = Group,    y = Abundance,    fill = Group  )) +
+overview_plot <- ggplot( filter(PLFA_long, !Microbial_group %in% c("Bacteria_total", "Fungal_total")),
+                         aes( x = Group,    y = Abundance,    fill = Group  )) +
   geom_boxplot( alpha = 0.7,    outlier.shape = NA  ) +
   stat_boxplot( geom = "errorbar",    width = 0.35,    linewidth = 0.35) +
   geom_jitter( width = 0.12,    size = 1.3,    alpha = 0.6  ) +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-                 axis.labels = "all_x" ) +
+               axis.labels = "all_x" ) +
   theme_bw() +  
   theme(  panel.grid = element_blank(),    legend.position = "bottom") +
   guides( fill = guide_legend(nrow = 1)  ) +
   xlab("Group") +  ylab(expression("PLFA abundance (nmol g"^{-1}*" soil)"))
 
-
+overview_plot
 
 B1 <- PLFA_long %>%
   filter(Microbial_group == "Gram_pos") %>%
@@ -236,8 +249,8 @@ B2 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap( ~ Microbial_group, scales = "free_y",  axes = "all_x",
-    axis.labels = "all_x", labeller = as_labeller(c(
-      Gram_neg = "Gram-negative bacteria" ))) +
+              axis.labels = "all_x", labeller = as_labeller(c(
+                Gram_neg = "Gram-negative bacteria" ))) +
   theme( panel.grid = element_blank(), legend.position = "none" ) +
   scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 6)) +
   labs( x = "", y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
@@ -274,8 +287,8 @@ B4 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap( ~ Microbial_group, scales = "free_y", axes = "all_x",
-    axis.labels = "all_x",labeller = as_labeller(c(
-      Fungi = "Fungi"))) +
+              axis.labels = "all_x",labeller = as_labeller(c(
+                Fungi = "Fungi"))) +
   theme( panel.grid = element_blank(), legend.position = "none" ) +
   scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 6)) +
   labs( x = "", y = expression("PLFA abundance (nmol g"^{-1}*" soil)"))
@@ -292,8 +305,8 @@ B5 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap( ~ Microbial_group, scales = "free_y", axes = "all_x",
-    axis.labels = "all_x", labeller = as_labeller(c( 
-      General_biomass = "General microbial biomass" ))) +
+              axis.labels = "all_x", labeller = as_labeller(c( 
+                General_biomass = "General microbial biomass" ))) +
   theme( panel.grid = element_blank(), legend.position = "none" ) +
   scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 6)) +
   labs( x = "", y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
@@ -311,22 +324,88 @@ B6 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap( ~ Microbial_group, scales = "free_y", axes = "all_x",
-    axis.labels = "all_x", labeller = as_labeller(c(
-      Unspecified = "Unspecified PLFAs" ))) +
+              axis.labels = "all_x", labeller = as_labeller(c(
+                Unspecified = "Unspecified PLFAs" ))) +
   theme( panel.grid = element_blank(), legend.position = "none" ) +
   scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 6)) +
   labs( x = "", y = expression("PLFA abundance (nmol g"^{-1}*" soil)"))
 
 B6
 
+# AMF
+B7 <- PLFA_long %>%
+  filter(Microbial_group == "AMF") %>%
+  ggplot(aes(x = Group, y = Abundance, fill = Group)) +
+  geom_boxplot(alpha = 0.7, outlier.shape = NA) +
+  stat_boxplot(geom = "errorbar", width = 0.35, linewidth = 0.35) +
+  geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
+  theme_bw() +
+  facet_wrap( ~ Microbial_group, scales = "free_y", axes = "all_x",
+              axis.labels = "all_x", labeller = as_labeller(c(
+                AMF = "AMF" ))) +
+  theme( panel.grid = element_blank(), legend.position = "none" ) +
+  scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 6)) +
+  labs( x = "", y = expression("PLFA abundance (nmol g"^{-1}*" soil)"))
+
+B7
+
+
+# Total bacteria
+B8 <- PLFA_long %>%
+  filter(Microbial_group == "Bacteria_total") %>%
+  ggplot(aes(x = Group, y = Abundance, fill = Group)) +
+  geom_boxplot(alpha = 0.7, outlier.shape = NA) +
+  stat_boxplot(geom = "errorbar", width = 0.35, linewidth = 0.35) +
+  geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
+  theme_bw() +
+  facet_wrap( ~ Microbial_group, scales = "free_y", axes = "all_x",
+              axis.labels = "all_x", labeller = as_labeller(c(
+                Bacteria_total = "Total bacteria" ))) +
+  theme( panel.grid = element_blank(), legend.position = "none" ) +
+  scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 6)) +
+  labs( x = "", y = expression("PLFA abundance (nmol g"^{-1}*" soil)"))
+
+B8
+
+
+# Total fungi
+B9 <- PLFA_long %>%
+  filter(Microbial_group == "Fungal_total") %>%
+  ggplot(aes(x = Group, y = Abundance, fill = Group)) +
+  geom_boxplot(alpha = 0.7, outlier.shape = NA) +
+  stat_boxplot(geom = "errorbar", width = 0.35, linewidth = 0.35) +
+  geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
+  theme_bw() +
+  facet_wrap( ~ Microbial_group, scales = "free_y", axes = "all_x",
+              axis.labels = "all_x", labeller = as_labeller(c(
+                Fungal_total = "Total fungi" ))) +
+  theme( panel.grid = element_blank(), legend.position = "none" ) +
+  scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 6)) +
+  labs( x = "", y = expression("PLFA abundance (nmol g"^{-1}*" soil)"))
+
+B9
+
+
 library(patchwork)
 
-general_abundance_sites <- (
-  (B1 + B2 + B3) / (B4 + B5 + B6) ) +
-  plot_layout(guides = "collect") &
-  theme(legend.position = "bottom",
-        legend.direction = "horizontal") &
-  guides(fill = guide_legend(nrow = 1))
+# Row 1: Gram+, Gram-, AMF, legend
+# Row 2: Total bacteria, Total fungi, F:B ratio, General biomass
+# Regular 4-column grid: each letter is a cell, so all the panels have the same size
+layout_sites <- "
+ABCH
+DEFG
+"
+
+# guide_area() is the cell H, where the common legend is placed
+general_abundance_sites <- B1 + B2 + B7 + B8 + B9 + B3 + B5 + guide_area() +
+  plot_layout(design = layout_sites, widths = 1, heights = 1, guides = "collect") &
+  theme(legend.position = "right",
+        legend.direction = "vertical",
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12),
+        legend.key.size = unit(0.9, "cm"),
+        axis.text.x = element_text(angle = 30, hjust = 1)) &
+  guides(fill = guide_legend(ncol = 1, title = "Site"))
 
 general_abundance_sites
 
@@ -344,7 +423,8 @@ p1 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-               axis.labels = "all_x" ) +
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Gram_pos = "Gram-positive bacteria" )) ) +
   Treatment_fill_scale +
   theme( panel.grid = element_blank() ) +
   scale_y_continuous(
@@ -364,7 +444,8 @@ p2 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-               axis.labels = "all_x" ) +
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Gram_neg = "Gram-negative bacteria" )) ) +
   Treatment_fill_scale +
   theme( panel.grid = element_blank() ) +
   scale_y_continuous(
@@ -383,7 +464,8 @@ p3 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-               axis.labels = "all_x" ) +
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 FB_ratio = "Ratio Fungi-Bacteria" )) ) +
   Treatment_fill_scale +
   theme( panel.grid = element_blank() ) +
   scale_y_continuous(
@@ -402,7 +484,8 @@ p4 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-               axis.labels = "all_x" ) +
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Fungi = "Fungi" )) ) +
   Treatment_fill_scale +
   theme( panel.grid = element_blank() ) +
   scale_y_continuous(
@@ -421,7 +504,8 @@ p5 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-               axis.labels = "all_x" ) +
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 General_biomass = "General microbial biomass" )) ) +
   Treatment_fill_scale +
   theme( panel.grid = element_blank() ) +
   scale_y_continuous(
@@ -440,7 +524,8 @@ p6 <- PLFA_long %>%
   geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
   theme_bw() +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-               axis.labels = "all_x" ) +
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Unspecified = "Unspecified PLFAs" )) ) +
   Treatment_fill_scale +
   theme( panel.grid = element_blank() ) +
   scale_y_continuous(
@@ -450,20 +535,89 @@ p6 <- PLFA_long %>%
 
 p6
 
-library("patchwork")
-  
-(p1 + p2 + p3) /
-  (p4 + p5 + p6)
+# AMF
+p7 <- PLFA_long %>%
+  filter(Microbial_group == "AMF") %>%
+  ggplot(aes( x = Treatment,    y = Abundance,    fill = Treatment  )) +
+  geom_boxplot( alpha = 0.7,    outlier.shape = NA  ) +
+  stat_boxplot( geom = "errorbar",    width = 0.35,    linewidth = 0.35  ) +
+  geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
+  theme_bw() +
+  facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 AMF = "AMF" )) ) +
+  Treatment_fill_scale +
+  theme( panel.grid = element_blank() ) +
+  scale_y_continuous(
+    limits = c(0, NA),  breaks = function(x) pretty(x, n = 6)  ) +
+  labs(    x = "",    y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
+  )
 
-general_abundance_with_factor <- (
-  (p1 + p2 + p3) /
-    (p4 + p5 + p6) ) +
-  plot_layout(guides = "collect") &
-  theme(legend.position = "bottom")
+p7
+
+# Total bacteria
+p8 <- PLFA_long %>%
+  filter(Microbial_group == "Bacteria_total") %>%
+  ggplot(aes( x = Treatment,    y = Abundance,    fill = Treatment  )) +
+  geom_boxplot( alpha = 0.7,    outlier.shape = NA  ) +
+  stat_boxplot( geom = "errorbar",    width = 0.35,    linewidth = 0.35  ) +
+  geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
+  theme_bw() +
+  facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Bacteria_total = "Total bacteria" )) ) +
+  Treatment_fill_scale +
+  theme( panel.grid = element_blank() ) +
+  scale_y_continuous(
+    limits = c(0, NA),  breaks = function(x) pretty(x, n = 6)  ) +
+  labs(    x = "",    y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
+  )
+
+p8
+
+# Total fungi
+p9 <- PLFA_long %>%
+  filter(Microbial_group == "Fungal_total") %>%
+  ggplot(aes( x = Treatment,    y = Abundance,    fill = Treatment  )) +
+  geom_boxplot( alpha = 0.7,    outlier.shape = NA  ) +
+  stat_boxplot( geom = "errorbar",    width = 0.35,    linewidth = 0.35  ) +
+  geom_jitter(width = 0.1, size = 2, color = "#440154", alpha = 0.6) +
+  theme_bw() +
+  facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Fungal_total = "Total fungi" )) ) +
+  Treatment_fill_scale +
+  theme( panel.grid = element_blank() ) +
+  scale_y_continuous(
+    limits = c(0, NA),  breaks = function(x) pretty(x, n = 6)  ) +
+  labs(    x = "",    y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
+  )
+
+p9
+
+library(patchwork)
+
+# Row 1: Gram+, Gram-, AMF, legend
+# Row 2: Total bacteria, Total fungi, F:B ratio, General biomass
+# Regular 4-column grid: each letter is a cell, so all the panels have the same size
+layout_treatment <- "
+ABCH
+DEFG
+"
+
+# guide_area() is the cell H, where the common legend is placed
+general_abundance_with_factor <- p1 + p2 + p7 + p8 + p9 + p3 + p5 + guide_area() +
+  plot_layout(design = layout_treatment, widths = 1, heights = 1, guides = "collect") &
+  theme(legend.position = "right",
+        legend.direction = "vertical",
+        legend.title = element_text(size = 14),
+        legend.text = element_text(size = 12),
+        legend.key.size = unit(0.9, "cm")) &
+  guides(fill = guide_legend(ncol = 1))
 
 # Display combined plot
 general_abundance_with_factor
-  
+
 ################################################################################  
 # TRYING TO GRAPH THE EFFECT OF THE TREATMENT ON THE BACTERIA AND THE FUNGI/BACTERIA RATIO
 ################################################################################
@@ -474,12 +628,13 @@ g1 <- PLFA_long %>%
   geom_boxplot( alpha = 0.7, outlier.shape = NA, width = 0.6, position = position_dodge(width = 0.75) ) +
   stat_boxplot( geom = "errorbar", width = 0.35, linewidth = 0.35, position = position_dodge(width = 0.75) ) +
   geom_point( position = position_jitterdodge( jitter.width = 0.1, dodge.width = 0.75, seed = 123 ),
-    size = 2, color = "#440154", alpha = 0.6) +
+              size = 2, color = "#440154", alpha = 0.6) +
   scale_fill_manual(values = c(
     "Control"   = "#2A788E", 
     "Drought" = "#5DC863" )) +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-              axis.labels = "all_x" ) +
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Gram_pos = "Gram-positive bacteria" )) ) +
   theme( panel.grid = element_blank() ) +
   scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 5) ) +
   theme_bw() +
@@ -500,7 +655,8 @@ g2 <- PLFA_long %>%
     "Control"   = "#2A788E", 
     "Drought" = "#5DC863" )) +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-               axis.labels = "all_x" ) +
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Gram_neg = "Gram-negative bacteria" )) ) +
   theme( panel.grid = element_blank() ) +
   scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 5) ) +
   theme_bw() +
@@ -511,7 +667,7 @@ g2 <- PLFA_long %>%
 g2
 
 
-g3 <- g3 <- PLFA_long %>%
+g3 <- PLFA_long %>%
   filter(Microbial_group == "FB_ratio") %>%
   ggplot(aes(x = Group, y = Abundance, fill = Treatment)) +
   geom_boxplot( alpha = 0.7, outlier.shape = NA, width = 0.6, position = position_dodge(width = 0.75) ) +
@@ -522,7 +678,8 @@ g3 <- g3 <- PLFA_long %>%
     "Control"   = "#2A788E", 
     "Drought" = "#5DC863" )) +
   facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
-               axis.labels = "all_x" ) +
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 FB_ratio = "Ratio Fungi-Bacteria" )) ) +
   theme( panel.grid = element_blank() ) +
   scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 5) ) +
   theme_bw() +
@@ -544,17 +701,76 @@ combined_plot <- (
 
 combined_plot
 
+# AMF
+g4 <- PLFA_long %>%
+  filter(Microbial_group == "AMF") %>%
+  ggplot(aes(x = Group, y = Abundance, fill = Treatment)) +
+  geom_boxplot( alpha = 0.7, outlier.shape = NA, width = 0.6, position = position_dodge(width = 0.75) ) +
+  stat_boxplot( geom = "errorbar", width = 0.35, linewidth = 0.35, position = position_dodge(width = 0.75) ) +
+  geom_point( position = position_jitterdodge( jitter.width = 0.1, dodge.width = 0.75, seed = 123 ),
+              size = 2, color = "#440154", alpha = 0.6) +
+  Treatment_fill_scale +
+  facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 AMF = "AMF" )) ) +
+  scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 5) ) +
+  theme_bw() +
+  theme(panel.grid = element_blank()) +
+  labs(    x = "",    y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
+  )
 
-# Save as PNG
-ggsave(
-  filename = "PLFA_combined.png",
-  plot = combined_plot,
-  width = 8,
-  height = 12,
-  units = "in",
-  dpi = 300,
-  bg = "white"
-)
+g4
+
+# Total bacteria
+g5 <- PLFA_long %>%
+  filter(Microbial_group == "Bacteria_total") %>%
+  ggplot(aes(x = Group, y = Abundance, fill = Treatment)) +
+  geom_boxplot( alpha = 0.7, outlier.shape = NA, width = 0.6, position = position_dodge(width = 0.75) ) +
+  stat_boxplot( geom = "errorbar", width = 0.35, linewidth = 0.35, position = position_dodge(width = 0.75) ) +
+  geom_point( position = position_jitterdodge( jitter.width = 0.1, dodge.width = 0.75, seed = 123 ),
+              size = 2, color = "#440154", alpha = 0.6) +
+  Treatment_fill_scale +
+  facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Bacteria_total = "Total bacteria" )) ) +
+  scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 5) ) +
+  theme_bw() +
+  theme(panel.grid = element_blank()) +
+  labs(    x = "",    y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
+  )
+
+g5
+
+# Total fungi
+g6 <- PLFA_long %>%
+  filter(Microbial_group == "Fungal_total") %>%
+  ggplot(aes(x = Group, y = Abundance, fill = Treatment)) +
+  geom_boxplot( alpha = 0.7, outlier.shape = NA, width = 0.6, position = position_dodge(width = 0.75) ) +
+  stat_boxplot( geom = "errorbar", width = 0.35, linewidth = 0.35, position = position_dodge(width = 0.75) ) +
+  geom_point( position = position_jitterdodge( jitter.width = 0.1, dodge.width = 0.75, seed = 123 ),
+              size = 2, color = "#440154", alpha = 0.6) +
+  Treatment_fill_scale +
+  facet_wrap(  ~ Microbial_group,    scales = "free_y", axes = "all_x",
+               axis.labels = "all_x", labeller = as_labeller(c(
+                 Fungal_total = "Total fungi" )) ) +
+  scale_y_continuous( limits = c(0, NA), breaks = function(x) pretty(x, n = 5) ) +
+  theme_bw() +
+  theme(panel.grid = element_blank()) +
+  labs(    x = "",    y = expression("PLFA abundance (nmol g"^{-1}*" soil)")
+  )
+
+g6
+
+# Row 1: Gram+, Gram-
+# Row 2: AMF, Total bacteria
+# Row 3: Total fungi, F:B ratio
+combined_plot_all <- g1 + g2 + g4 + g5 + g6 + g3 +
+  plot_layout(ncol = 2, widths = 1, heights = 1, guides = "collect") &
+  theme(legend.position = "bottom")
+
+combined_plot_all
+
+
 
 ################################################################################
 #STATISTICAL ANALYSIS
@@ -579,7 +795,7 @@ PLFA_long$Treatment <- factor(
 
 library(nlme)
 
-data_group$Fungal_total <- ( data_group$Fungi + data_group$AMF )
+# Fungal_total and Bacteria_total are already calculated at the beginning of the script
 
 
 # Gram positive
@@ -592,7 +808,17 @@ m_gramneg <- lme(
   Gram_neg ~ Treatment, random = ~1 | Group, data = data_group
 )
 
-# Fungi
+# AMF
+m_AMF <- lme(
+  AMF ~ Treatment, random = ~1 | Group, data = data_group
+)
+
+# Total bacteria (Gram+ + Gram- + mixed Gram-/Actino)
+m_bact_tot <- lme(
+  Bacteria_total ~ Treatment, random = ~1 | Group, data = data_group
+)
+
+# Total fungi (Fungi + AMF)
 m_fungi_total <- lme(
   Fungal_total ~ Treatment, random = ~1 | Group, data = data_group
 )
@@ -695,7 +921,105 @@ shapiro.test(
 )
 
 ################################################################################
-#now for the fungi 
+# AMF
+
+summary(m_AMF)
+anova(m_AMF)
+
+# Residuals vs fitted values
+plot(
+  m_AMF,
+  resid(., scaled = TRUE) ~ fitted(.),
+  abline = 0
+)
+
+# Random effects
+plot(ranef(m_AMF))
+
+# QQ-plot
+qqnorm(m_AMF)
+
+# Shapiro-Wilk normality test
+shapiro.test(resid(m_AMF))
+
+# Log transformation
+
+m_AMF_log <- lme(
+  log(AMF) ~ Treatment,
+  random = ~1 | Group,
+  data = data_group
+)
+
+summary(m_AMF_log)
+anova(m_AMF_log)
+
+# Residuals vs fitted values
+plot(
+  m_AMF_log,
+  resid(., scaled = TRUE) ~ fitted(.),
+  abline = 0
+)
+
+# Random effects
+plot(ranef(m_AMF_log))
+
+# QQ-plot
+qqnorm(m_AMF_log)
+
+# Shapiro-Wilk normality test
+shapiro.test(resid(m_AMF_log))
+
+################################################################################
+# TOTAL BACTERIA (Gram+ + Gram- + mixed Gram-/Actino)
+
+summary(m_bact_tot)
+anova(m_bact_tot)
+
+# Residuals vs fitted values
+plot(
+  m_bact_tot,
+  resid(., scaled = TRUE) ~ fitted(.),
+  abline = 0
+)
+
+# Random effects
+plot(ranef(m_bact_tot))
+
+# QQ-plot
+qqnorm(m_bact_tot)
+
+# Shapiro-Wilk normality test
+shapiro.test(resid(m_bact_tot))
+
+# Log transformation
+
+m_bact_log <- lme(
+  log(Bacteria_total) ~ Treatment,
+  random = ~1 | Group,
+  data = data_group
+)
+
+summary(m_bact_log)
+anova(m_bact_log)
+
+# Residuals vs fitted values
+plot(
+  m_bact_log,
+  resid(., scaled = TRUE) ~ fitted(.),
+  abline = 0
+)
+
+# Random effects
+plot(ranef(m_bact_log))
+
+# QQ-plot
+qqnorm(m_bact_log)
+
+# Shapiro-Wilk normality test
+shapiro.test(resid(m_bact_log))
+
+################################################################################
+#now for the total fungi (Fungi + AMF)
 
 summary(m_fungi_total)
 anova(m_fungi_total)
@@ -874,21 +1198,6 @@ qqnorm(m_unspecified_log)
 shapiro.test(resid(m_unspecified_log))
 
 ################################################################################
-# CHECK: TOTAL BACTERIA (Gram+ + Gram- + mixed Gram-/Actino)
-################################################################################
-
-data_group$Bacteria_total <- data_group$Gram_pos + data_group$Gram_neg +
-  data_group$Mixed_Gram_neg_Actino
-
-m_bact_log <- lme(
-  log(Bacteria_total) ~ Treatment, random = ~1 | Group, data = data_group
-)
-
-summary(m_bact_log)$tTable                              # beta e p di TreatmentDrought
-(exp(fixef(m_bact_log)["TreatmentDrought"]) - 1) * 100  # effetto siccita' in %
-shapiro.test(resid(m_bact_log))                         # normalita' residui
-
-################################################################################
 
 library(nlme)
 library(dplyr)
@@ -897,8 +1206,9 @@ library(purrr)
 models <- list(
   "Gram-positive"        = m_grampos_log,
   "Gram-negative"        = m_gramneg_log,
+  "AMF"                  = m_AMF_log,
   "Total bacteria"       = m_bact_log,
-  "Fungal biomass"       = m_fungi_log,
+  "Total fungi"          = m_fungi_log,
   "Fungi:Bacteria ratio" = m_FB_log,
   "General biomass"      = m_general_log,
   "Unspecified PLFAs"    = m_unspecified_log
@@ -937,6 +1247,7 @@ print(LMM_results, width = Inf)
 
 
 
+
 ################################################################################
 # SAVE ALL PLOTS - ABUNDANCE AND LMM
 ################################################################################
@@ -948,12 +1259,16 @@ library(patchwork)
 ################################################################################
 # FOLDERS
 
-dir.create("Presentation_PNG", showWarnings = FALSE)
+# Main folder where all the figures are saved
+out_dir <- "C:/Users/Tommy/Desktop/RE_ File PLFA/Presentation_PNG"
 
-dir.create("Presentation_PNG/6_Abundance_Sites",          showWarnings = FALSE)
-dir.create("Presentation_PNG/7_Abundance_Treatment",      showWarnings = FALSE)
-dir.create("Presentation_PNG/8_Abundance_Site_Treatment", showWarnings = FALSE)
-dir.create("Presentation_PNG/9_LMM_Diagnostics",          showWarnings = FALSE)
+dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
+if (!dir.exists(out_dir)) stop("Folder not found and not created: ", out_dir)
+
+dir.create(file.path(out_dir, "6_Abundance_Sites"), showWarnings = FALSE)
+dir.create(file.path(out_dir, "7_Abundance_Treatment"), showWarnings = FALSE)
+dir.create(file.path(out_dir, "8_Abundance_Site_Treatment"), showWarnings = FALSE)
+dir.create(file.path(out_dir, "9_LMM_Diagnostics"), showWarnings = FALSE)
 
 
 ################################################################################
@@ -976,7 +1291,7 @@ save_lattice <- function(plot, file, width, height) {
 ################################################################################
 # 6. ABUNDANCE OF EACH MICROBIAL GROUP IN THE DIFFERENT SITES
 
-folder <- "Presentation_PNG/6_Abundance_Sites/"
+folder <- paste0(out_dir, "/6_Abundance_Sites/")
 
 # Overview: all microbial groups in one figure
 save_plot(overview_plot, paste0(folder, "Abundance_Sites_all_groups.png"), width = 14, height = 9)
@@ -988,7 +1303,10 @@ plots_sites <- list(
   "FB_ratio"        = B3,
   "Fungi"           = B4,
   "General_biomass" = B5,
-  "Unspecified"     = B6
+  "Unspecified"     = B6,
+  "AMF"             = B7,
+  "Total_bacteria"  = B8,
+  "Total_fungi"     = B9
 )
 
 for (name in names(plots_sites)) {
@@ -997,14 +1315,14 @@ for (name in names(plots_sites)) {
             width = 7, height = 5)
 }
 
-# Combined: six panels
-save_plot(general_abundance_sites, paste0(folder, "Abundance_Sites_combined.png"), width = 15, height = 9)
+# Combined: seven panels
+save_plot(general_abundance_sites, paste0(folder, "Abundance_Sites_combined.png"), width = 17, height = 9)
 
 
 ################################################################################
 # 7. CONTROL VS DROUGHT (ALL SITES POOLED)
 
-folder <- "Presentation_PNG/7_Abundance_Treatment/"
+folder <- paste0(out_dir, "/7_Abundance_Treatment/")
 
 plots_treatment <- list(
   "Gram_positive"   = p1,
@@ -1012,7 +1330,10 @@ plots_treatment <- list(
   "FB_ratio"        = p3,
   "Fungi"           = p4,
   "General_biomass" = p5,
-  "Unspecified"     = p6
+  "Unspecified"     = p6,
+  "AMF"             = p7,
+  "Total_bacteria"  = p8,
+  "Total_fungi"     = p9
 )
 
 for (name in names(plots_treatment)) {
@@ -1021,19 +1342,22 @@ for (name in names(plots_treatment)) {
             width = 5, height = 5)
 }
 
-# Combined: six panels
-save_plot(general_abundance_with_factor, paste0(folder, "Treatment_combined.png"), width = 15, height = 9)
+# Combined: seven panels
+save_plot(general_abundance_with_factor, paste0(folder, "Treatment_combined.png"), width = 17, height = 9)
 
 
 ################################################################################
 # 8. CONTROL VS DROUGHT WITHIN EACH SITE
 
-folder <- "Presentation_PNG/8_Abundance_Site_Treatment/"
+folder <- paste0(out_dir, "/8_Abundance_Site_Treatment/")
 
 plots_site_treatment <- list(
   "Gram_positive" = g1,
   "Gram_negative" = g2,
-  "FB_ratio"      = g3
+  "FB_ratio"      = g3,
+  "AMF"            = g4,
+  "Total_bacteria" = g5,
+  "Total_fungi"    = g6
 )
 
 for (name in names(plots_site_treatment)) {
@@ -1045,20 +1369,26 @@ for (name in names(plots_site_treatment)) {
 # Combined: Gram+, Gram- and F:B stacked
 save_plot(combined_plot, paste0(folder, "Site_Treatment_combined.png"), width = 8, height = 12)
 
+# Combined: six panels (also AMF, Total bacteria and Total fungi)
+save_plot(combined_plot_all, paste0(folder, "Site_Treatment_combined_all.png"), width = 15, height = 12)
+
 
 ################################################################################
 # 9. LMM DIAGNOSTICS (raw and log-transformed models)
 
-folder <- "Presentation_PNG/9_LMM_Diagnostics/"
+folder <- paste0(out_dir, "/9_LMM_Diagnostics/")
 
 diag_models <- list(
   "Gram_positive_raw"   = m_grampos,
   "Gram_positive_log"   = m_grampos_log,
   "Gram_negative_raw"   = m_gramneg,
   "Gram_negative_log"   = m_gramneg_log,
+  "AMF_raw"             = m_AMF,
+  "AMF_log"             = m_AMF_log,
+  "Total_bacteria_raw"  = m_bact_tot,
   "Total_bacteria_log"  = m_bact_log,
-  "Fungi_raw"           = m_fungi_total,
-  "Fungi_log"           = m_fungi_log,
+  "Total_fungi_raw"     = m_fungi_total,
+  "Total_fungi_log"     = m_fungi_log,
   "FB_ratio_raw"        = m_FB,
   "FB_ratio_log"        = m_FB_log,
   "General_biomass_raw" = m_general,
@@ -1090,3 +1420,6 @@ for (name in names(diag_models)) {
   print(re_plot, split = c(3, 1, 3, 1), more = FALSE)
   dev.off()
 }
+
+# CHECK: number of figures saved and folder
+cat(length(list.files(out_dir, pattern = "\\.png$", recursive = TRUE)), "figures in:", out_dir, "\n")
