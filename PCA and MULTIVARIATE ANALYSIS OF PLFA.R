@@ -959,61 +959,61 @@ PLFA_groups <- data.frame(
   
   PLFA_classification <- data.frame(
     
-      PLFA = c(
-        "iC14.0",                      # 1
-        "C14.0",                       # 2
-        "iC15.0",                      # 3
-        "aC15.0",                      # 4
-        "met.C15.0",                   # 5
-        "C15.0",                       # 6
-        "iC16.0",                      # 7
-        "iC16.1w6",                    # 8
-        "C16.0",                       # 9
-        "C16.1w9t",                    # 10
-        "C16.1w9c",                    # 11
-        "C16.1w7c+16.0.10me",          # 12
-        "C16.1w5c",                    # 13
-        "iC17.0",                      # 14
-        "aC17.0",                      # 15
-        "C17.0",                       # 16
-        "Cy17.0+C17.1w8c+17.0.10me",   # 17
-        "C18.0",                       # 18
-        "C18.1w9c",                    # 19
-        "C18.1w7c",                    # 20
-        "C18.1w5c",                    # 21
-        "C18.2w6c9c",                  # 22
-        "C19.1w9c",                    # 23
-        "C18.3w3c6c9c",                # 24
-        "C20.0"                        # 25
-      ),
-      
-      Microbial_group = c(
-        "Gram_pos",                    # 1  iC14.0
-        "General_biomass",             # 2  C14.0
-        "Gram_pos",                    # 3  iC15.0
-        "Gram_pos",                    # 4  aC15.0
-        "Unspecified",                 # 5  met.C15.0
-        "General_biomass",             # 6  C15.0
-        "Gram_pos",                    # 7  iC16.0
-        "Unspecified",                 # 8  iC16.1w6
-        "General_biomass",             # 9  C16.0
-        "Unspecified",                 # 10 C16.1w9t
-        "Unspecified",                 # 11 C16.1w9c
-        "Mixed_Gram_neg_Actino",       # 12 C16.1w7c.16.0.10me
-        "AMF",                         # 13 C16.1w5c
-        "Gram_pos",                    # 14 iC17.0
-        "Gram_pos",                    # 15 aC17.0
-        "General_biomass",             # 16 C17.0
-        "Mixed_Gram_neg_Actino",       # 17 Cy17.0.C17.1w8c.17.0.10me
-        "General_biomass",             # 18 C18.0
-        "Fungi",                       # 19 C18.1w9c
-        "Gram_neg",                    # 20 C18.1w7c
-        "Unspecified",                 # 21 C18.1w5c
-        "Fungi",                       # 22 C18.2w6c9c
-        "Unspecified",                 # 23 C19.1w9c
-        "Unspecified",                 # 24 C18.3w3c6c9c
-        "General_biomass"              # 25 C20.0
-      )) )
+    PLFA = c(
+      "iC14.0",                      # 1
+      "C14.0",                       # 2
+      "iC15.0",                      # 3
+      "aC15.0",                      # 4
+      "met.C15.0",                   # 5
+      "C15.0",                       # 6
+      "iC16.0",                      # 7
+      "iC16.1w6",                    # 8
+      "C16.0",                       # 9
+      "C16.1w9t",                    # 10
+      "C16.1w9c",                    # 11
+      "C16.1w7c+16.0.10me",          # 12
+      "C16.1w5c",                    # 13
+      "iC17.0",                      # 14
+      "aC17.0",                      # 15
+      "C17.0",                       # 16
+      "Cy17.0+C17.1w8c+17.0.10me",   # 17
+      "C18.0",                       # 18
+      "C18.1w9c",                    # 19
+      "C18.1w7c",                    # 20
+      "C18.1w5c",                    # 21
+      "C18.2w6c9c",                  # 22
+      "C19.1w9c",                    # 23
+      "C18.3w3c6c9c",                # 24
+      "C20.0"                        # 25
+    ),
+    
+    Microbial_group = c(
+      "Gram_pos",                    # 1  iC14.0
+      "General_biomass",             # 2  C14.0
+      "Gram_pos",                    # 3  iC15.0
+      "Gram_pos",                    # 4  aC15.0
+      "Unspecified",                 # 5  met.C15.0
+      "General_biomass",             # 6  C15.0
+      "Gram_pos",                    # 7  iC16.0
+      "Unspecified",                 # 8  iC16.1w6
+      "General_biomass",             # 9  C16.0
+      "Unspecified",                 # 10 C16.1w9t
+      "Unspecified",                 # 11 C16.1w9c
+      "Mixed_Gram_neg_Actino",       # 12 C16.1w7c.16.0.10me
+      "AMF",                         # 13 C16.1w5c
+      "Gram_pos",                    # 14 iC17.0
+      "Gram_pos",                    # 15 aC17.0
+      "General_biomass",             # 16 C17.0
+      "Mixed_Gram_neg_Actino",       # 17 Cy17.0.C17.1w8c.17.0.10me
+      "General_biomass",             # 18 C18.0
+      "Fungi",                       # 19 C18.1w9c
+      "Gram_neg",                    # 20 C18.1w7c
+      "Unspecified",                 # 21 C18.1w5c
+      "Fungi",                       # 22 C18.2w6c9c
+      "Unspecified",                 # 23 C19.1w9c
+      "Unspecified",                 # 24 C18.3w3c6c9c
+      "General_biomass"              # 25 C20.0
+    )) )
 
 
 
@@ -1147,7 +1147,7 @@ for(g in levels(group)) {
   
   # Add group information for facet label
   PC1_data$Group <- paste(g, "- PC1")
- 
+  
   # Store PC1 data
   PCA_contrib_PC1_by_group[[g]] <- PC1_data
   
@@ -1561,7 +1561,7 @@ for (pca_name in names(PCA_list)) {
     p_PC <- ggplot(
       PC_data,
       aes( x = Signed_contribution, y = reorder(PLFA, Signed_contribution),
-        fill = Microbial_group ) ) +
+           fill = Microbial_group ) ) +
       geom_col(width = 0.7, color = "black", linewidth = 0.4) +
       geom_vline(xintercept = 0, color = "black", linewidth = 0.5) +
       scale_fill_manual(
@@ -1594,6 +1594,7 @@ PCA_contrib_plots_by_PCA$General$PC1
 PCA_contrib_plots_by_PCA$General$PC2
 
 PCA_contrib_plots_by_PCA$Control$PC1
+
 PCA_contrib_plots_by_PCA$Drought$PC1
 
 
@@ -2167,80 +2168,3 @@ permdisp_group
 # identify which zones differ
 
 permdisp_group_pairwise
-
-
-################################################################################
-# INTERPRETATION OF CURRENT RESULTS
-################################################################################
-
-# =============================================================================
-# INTERPRETAZIONE INIZIALE – PERMANOVA e PERMDISP sui profili PLFA (Bray-Curtis)
-# n = 48 campioni, 6 siti (Group) x 2 trattamenti (Treatment), 8 campioni per sito
-# =============================================================================
-
-# --- 1) PERMANOVA solo Treatment (non aggiustata) ----------------------------
-# Il trattamento da solo spiega lo 0.28% della variabilità della composizione
-# PLFA (R2 = 0.003; F = 0.13; p = 0.98). Nessun effetto rilevabile.
-# Qui però tutta la variabilità tra siti finisce nei residui e "nasconde"
-# un eventuale effetto del trattamento. Per questo serve il modello con Group.
-
-# --- 2) PERMANOVA additiva Treatment + Group (effetti marginali) -------------
-# - Group (sito): effetto molto forte e significativo (R2 = 0.856; F = 49.8;
-#   p = 0.0001). Il sito spiega circa l'86% della variabilità totale: la
-#   composizione della comunità microbica è determinata soprattutto da
-#   suolo, clima e uso del suolo, cioè dal sito di provenienza.
-# - Treatment: sempre non significativo (R2 = 0.003; p = 0.48), anche dopo
-#   aver tolto la variabilità dovuta al sito. L'F sale da 0.13 a 0.81 solo
-#   perché si riduce il residuo, ma l'effetto resta trascurabile.
-# - Residuo: circa 14%, quindi il modello spiega gran parte della variabilità.
-
-# --- 3) PERMANOVA con interazione Treatment * Group (sequenziale) ------------
-# L'interazione non è significativa (R2 = 0.012; F = 0.68; p = 0.80):
-# il trattamento non ha effetto in nessun sito, cioè non c'è un sito in cui
-# "funziona" e uno in cui no. La risposta, o meglio la mancata risposta,
-# è coerente tra i siti. Si può tenere il modello additivo (punto 2).
-
-# --- 4) PERMANOVA con permutazioni ristrette entro sito (strata = Group) -----
-# Questo è il test più corretto per il trattamento, perché le permutazioni
-# avvengono solo all'interno di ogni sito e rispettano la struttura a blocchi
-# del disegno. Treatment: p = 0.54, quindi si conferma l'assenza di effetto.
-# ATTENZIONE: la riga "Group" di questo output NON va interpretata.
-# Con strata = Group le etichette di sito non vengono mai permutate, quindi
-# il p-value di Group (0.54, identico a quello di Treatment) non ha
-# significato. Per l'effetto del sito usare il modello del punto 2.
-
-# --- 5) PERMDISP – omogeneità delle dispersioni ------------------------------
-# a) Treatment: dispersioni omogenee (F = 0.003; p = 0.96). I due trattamenti
-#    hanno la stessa variabilità interna, quindi l'assunzione della PERMANOVA
-#    è rispettata e il risultato "nessun effetto del trattamento" è affidabile.
-#
-# b) Group: dispersioni eterogenee tra siti (F = 4.68; p = 0.0025).
-#    Alcuni siti hanno una variabilità interna diversa dagli altri, quindi
-#    l'effetto significativo di Group nella PERMANOVA potrebbe essere in parte
-#    dovuto a differenze di dispersione e non solo di posizione (centroide).
-#    Detto questo, con R2 = 0.86 e F di circa 50 è molto improbabile che
-#    l'effetto sito dipenda solo dalla dispersione: i siti differiscono
-#    realmente nella composizione PLFA. Conviene comunque citarlo come
-#    limite e verificarlo visivamente con PCoA/NMDS.
-#
-# c) Pairwise PERMDISP: l'eterogeneità dipende quasi solo da FAGIANA, che ha
-#    una dispersione diversa da tutti gli altri siti (p da 0.001 a 0.013).
-#    Tra gli altri 5 siti (Gavia, Malga Coot, Tribil, Torricchio,
-#    Val Venosta) non ci sono differenze di dispersione (tutti p > 0.48).
-#    NB: i p pairwise NON sono corretti per confronti multipli (15 test).
-#    Con correzione di Holm restano significativi Fagiana vs Val Venosta,
-#    Gavia e Malga Coot (p.adj circa 0.02-0.03). Fagiana vs Tribil
-#    (p.adj circa 0.06) e Fagiana vs Torricchio (circa 0.15) non lo sono più.
-#    -> da controllare con p.adjust(..., method = "holm").
-#    -> verificare con boxplot(betadisper) se a Fagiana la dispersione è
-#       maggiore o minore degli altri siti.
-
-# --- SINTESI ------------------------------------------------------------------
-# 1. La composizione della comunità microbica (PLFA) dipende fortemente
-#    dal sito (circa 86% della variabilità spiegata).
-# 2. Il trattamento non modifica la composizione PLFA, né in generale né
-#    all'interno dei singoli siti: interazione n.s., test stratificato n.s.
-# 3. Il risultato sul trattamento è solido (dispersioni omogenee).
-# 4. L'effetto sito va riportato con la nota sull'eterogeneità delle
-#    dispersioni, che si deve soprattutto al sito Fagiana.
-# =============================================================================
